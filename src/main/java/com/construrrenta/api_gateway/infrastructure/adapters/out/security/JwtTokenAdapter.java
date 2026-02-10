@@ -19,8 +19,7 @@ public class JwtTokenAdapter implements TokenPort {
     private final SecretKey secretKey;
     private final Long accessTokenExpiration;
 
-    // ✅ CAMBIO CRÍTICO: Inyección segura desde application.properties
-    // Ya no usamos la clave "quemada" en el código.
+
     public JwtTokenAdapter(
             @Value("${jwt.secret}") String secret,
             @Value("${jwt.expiration}") Long accessTokenExpiration) {
@@ -79,5 +78,21 @@ public class JwtTokenAdapter implements TokenPort {
                 .parseSignedClaims(token)
                 .getPayload();
         return claims.get(claimName, String.class);
+    }
+    public boolean validateToken(String token) {
+        try {
+            Jwts.parser()
+                .verifyWith(secretKey)
+                .build()
+                .parseSignedClaims(token);
+            return true;
+        } catch (Exception e) {
+            return false;
+        }
+    }
+
+    // 2. Método alias para sacar el usuario (llama a tu extractEmail)
+    public String getUsername(String token) {
+        return extractEmail(token);
     }
 }

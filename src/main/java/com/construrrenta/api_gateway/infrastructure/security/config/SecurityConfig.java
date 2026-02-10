@@ -59,6 +59,7 @@ public class SecurityConfig {
                 // 3. ADMINISTRACIÓN 
                 auth.requestMatchers("/api/v1/users/**").hasRole("ADMIN"); 
                 auth.requestMatchers("/api/v1/admin/**").hasRole("ADMIN");
+                auth.requestMatchers("/api/v1/payments/**").authenticated();
 
                 // 4. PROVEEDORES 
                 auth.requestMatchers("/api/v1/bookings/provider/**").hasAnyRole("PROVIDER", "ADMIN");

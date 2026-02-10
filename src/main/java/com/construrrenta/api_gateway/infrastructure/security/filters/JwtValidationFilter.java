@@ -1,30 +1,30 @@
 package com.construrrenta.api_gateway.infrastructure.security.filters;
 
-import com.construrrenta.api_gateway.domain.ports.out.TokenPort;
+import com.construrrenta.api_gateway.infrastructure.adapters.out.security.JwtTokenAdapter;
+import com.construrrenta.api_gateway.infrastructure.security.services.CustomUserDetailsService;
+
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.web.authentication.WebAuthenticationDetailsSource;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
-import java.util.List;
-import java.util.UUID;
 
 @Component
+@RequiredArgsConstructor
 public class JwtValidationFilter extends OncePerRequestFilter {
 
-    private final TokenPort tokenPort; 
-
-    public JwtValidationFilter(TokenPort tokenPort) {
-        this.tokenPort = tokenPort;
-    }
+    // Usamos el Adapter directamente porque tiene los métodos para sacar el username
+    private final JwtTokenAdapter jwtTokenAdapter; 
+    private final CustomUserDetailsService customUserDetailsService;
 
     @Override
     protected void doFilterInternal(HttpServletRequest request, HttpServletResponse response, FilterChain filterChain)
@@ -33,16 +33,22 @@ public class JwtValidationFilter extends OncePerRequestFilter {
         try {
             String jwt = getJwtFromRequest(request);
 
-            if (StringUtils.hasText(jwt)) {
-                UUID userId = tokenPort.validateAccessToken(jwt);
-            
-                String roleString = tokenPort.extractRole(jwt);
-
-                SimpleGrantedAuthority authority = new SimpleGrantedAuthority("ROLE_" + roleString);
-                List<SimpleGrantedAuthority> authorities = List.of(authority);
+            if (StringUtils.hasText(jwt) && jwtTokenAdapter.validateToken(jwt)) {
                 
+                // 1. Extraemos el email (username) del token
+                String username = jwtTokenAdapter.getUsername(jwt);
+
+                // 2. ¡EL PASO CLAVE! Cargamos el usuario REAL desde la BD
+                // Esto devuelve un objeto SecurityUser completo, no solo un ID
+                UserDetails userDetails = customUserDetailsService.loadUserByUsername(username);
+
+                // 3. Creamos la autenticación pasándole el OBJETO userDetails
                 UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(userId, null, authorities);
+                        new UsernamePasswordAuthenticationToken(
+                                userDetails, // <--- Aquí va el objeto completo
+                                null,
+                                userDetails.getAuthorities()
+                        );
 
                 authentication.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
 
@@ -62,9 +68,9 @@ public class JwtValidationFilter extends OncePerRequestFilter {
         }
         return null;
     }
+
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
-        // Excluye del filtro de validación todo lo que sea auth (login, register, etc.)
         return request.getServletPath().startsWith("/api/v1/auth"); 
     }
 }
