@@ -21,4 +21,5 @@ public interface ManageBookingUseCase {
     List<Booking> getBookingsByProvider(UUID providerId);
     void approveBooking(UUID bookingId); 
     void rejectBooking(UUID bookingId);
+    List<Booking> filterBookingsByDate(java.time.LocalDate startDate, java.time.LocalDate endDate);
 }

@@ -32,4 +32,6 @@ public interface JpaBookingRepository extends JpaRepository<BookingEntity, UUID>
     // Cuenta cuántas reservas ha hecho cada usuario
     @Query("SELECT b.user FROM BookingEntity b GROUP BY b.user ORDER BY COUNT(b) DESC")
     List<com.construrrenta.api_gateway.infrastructure.adapters.out.entities.UserEntity> findTopCustomers();
+
+    List<BookingEntity> findByStartDateBetween(LocalDateTime start, LocalDateTime end);
 }

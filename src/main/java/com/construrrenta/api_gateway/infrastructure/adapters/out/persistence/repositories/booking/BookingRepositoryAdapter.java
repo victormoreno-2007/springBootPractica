@@ -92,4 +92,11 @@ public class BookingRepositoryAdapter implements BookingRepositoryPort {
                 .map(userMapper::toDomain)
                 .collect(Collectors.toList());
     }
+
+    @Override
+    public List<Booking> findByDateRange(LocalDateTime startDate, LocalDateTime endDate) {
+        return jpaBookingRepository.findByStartDateBetween(startDate, endDate).stream()
+                .map(bookingMapper::toDomain)
+                .collect(Collectors.toList());
+    }
 }

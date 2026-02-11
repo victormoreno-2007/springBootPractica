@@ -120,6 +120,14 @@ public class BookingController {
         return ResponseEntity.ok().build();
     }
 
+    @GetMapping("/filter")
+    public ResponseEntity<List<Booking>> filterBookings(
+            @org.springframework.web.bind.annotation.RequestParam(required = false) java.time.LocalDate startDate,
+            @org.springframework.web.bind.annotation.RequestParam(required = false) java.time.LocalDate endDate
+    ) {
+        return ResponseEntity.ok(manageBookingUseCase.filterBookingsByDate(startDate, endDate));
+    }
+
 
     public static class BookingRequest {
         private UUID userId;

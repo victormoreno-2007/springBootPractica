@@ -208,4 +208,15 @@ public class BookingService implements ManageBookingUseCase {
         
         // Opcional: Lógica de reembolso de pago aquí
     }
+    @Override
+    public List<Booking> filterBookingsByDate(java.time.LocalDate startDate, java.time.LocalDate endDate) {
+        if (startDate == null || endDate == null) {
+            return bookingRepositoryPort.findAll();
+        }
+
+        LocalDateTime startDateTime = startDate.atStartOfDay();
+        LocalDateTime endDateTime = endDate.atTime(23, 59, 59);
+
+        return bookingRepositoryPort.findByDateRange(startDateTime, endDateTime);
+    }
 }

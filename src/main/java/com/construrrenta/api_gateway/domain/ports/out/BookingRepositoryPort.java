@@ -17,4 +17,5 @@ public interface BookingRepositoryPort {
     List<Booking> findByProviderId(UUID providerId);
     List<Tool> findTopTools();
     List<User> findTopUsers();
+    List<Booking> findByDateRange(LocalDateTime startDate, LocalDateTime endDate);
 }
